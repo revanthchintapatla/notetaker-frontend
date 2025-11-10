@@ -52,7 +52,7 @@ export default function EMRUpload({
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="bg-white rounded border border-gray-200 p-8">
+      <div className="bg-white rounded-lg border border-gray-200 p-8">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-green-600 rounded-full mb-4">
             <Database className="w-8 h-8 text-white" />

@@ -53,7 +53,7 @@ export default function TranscriptEditor({
   }
 
   return (
-    <div className="bg-white rounded border border-gray-200 p-8">
+    <div className="bg-white rounded-lg border border-gray-200 p-8">
 
       <div className="mb-6">
         <h2 className="text-2xl font-medium text-gray-900 mb-2">Review & Analyze</h2>

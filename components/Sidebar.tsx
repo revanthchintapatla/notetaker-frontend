@@ -1,7 +1,6 @@
 'use client'
 
 import { Home, Plus, Settings } from 'lucide-react'
-import Image from 'next/image'
 
 interface SidebarProps {
   currentView: 'dashboard' | 'ingest-session' | 'admin'
@@ -16,21 +15,9 @@ export default function Sidebar({ currentView, onNavigate }: SidebarProps) {
   ]
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 h-screen flex flex-col fixed left-0 top-0">
-      {/* Logo */}
-      <div className="p-6 border-b border-gray-200">
-        <Image 
-          src="/assets/BHG_logo.webp" 
-          alt="BHG Logo" 
-          width={150} 
-          height={50}
-          className="object-contain"
-        />
-        <p className="text-sm text-gray-600 mt-2">Healthcare Notetaker</p>
-      </div>
-
+    <div className="w-64 bg-white border-r border-gray-200 h-[calc(100vh-4rem)] flex flex-col fixed left-0 top-16 z-10">
       {/* Menu Items */}
-      <nav className="flex-1 p-4">
+      <nav className="flex-1 p-4 pt-6">
         <ul className="space-y-2">
           {menuItems.map((item) => {
             const Icon = item.icon

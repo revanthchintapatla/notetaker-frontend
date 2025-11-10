@@ -27,15 +27,13 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-normal text-gray-900 mb-2">Admin Panel</h1>
-        <p className="text-gray-600">Configure system settings and integrations</p>
-      </div>
+    <div className="w-full">
+      {/* Page Title */}
+      <h1 className="text-3xl font-normal text-gray-900 mb-2">Admin Panel</h1>
+      <p className="text-gray-600 mb-8">Configure system settings and integrations</p>
 
       {/* AI & Processing Section */}
-      <div className="bg-white rounded border border-gray-200 p-6 mb-6">
+      <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
         <div className="flex items-center space-x-3 mb-6">
           <div className="w-10 h-10 bg-primary rounded flex items-center justify-center">
             <Zap className="w-5 h-5 text-white" />
@@ -86,7 +84,7 @@ export default function AdminPanel() {
       </div>
 
       {/* EMR Integration Section */}
-      <div className="bg-white rounded border border-gray-200 p-6 mb-6">
+      <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
         <div className="flex items-center space-x-3 mb-6">
           <div className="w-10 h-10 bg-green-600 rounded flex items-center justify-center">
             <Database className="w-5 h-5 text-white" />
@@ -144,7 +142,7 @@ export default function AdminPanel() {
       </div>
 
       {/* Security & Compliance Section */}
-      <div className="bg-white rounded border border-gray-200 p-6 mb-6">
+      <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
         <div className="flex items-center space-x-3 mb-6">
           <div className="w-10 h-10 bg-red-600 rounded flex items-center justify-center">
             <Shield className="w-5 h-5 text-white" />

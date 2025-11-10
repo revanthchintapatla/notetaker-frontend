@@ -32,7 +32,7 @@ export default function PatientForm({ onSubmit }: PatientFormProps) {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="bg-white rounded border border-gray-200 p-8">
+      <div className="bg-white rounded-lg border border-gray-200 p-8">
         <div className="text-center mb-8">
               <div className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-full mb-4">
                 <User className="w-8 h-8 text-white" />

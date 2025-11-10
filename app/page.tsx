@@ -10,6 +10,7 @@ import Dashboard from '@/components/Dashboard'
 import SessionDetail from '@/components/SessionDetail'
 import Sidebar from '@/components/Sidebar'
 import AdminPanel from '@/components/AdminPanel'
+import Header from '@/components/Header'
 import { FileText, Activity, Home as HomeIcon } from 'lucide-react'
 import { sessionStorage, SessionData, generateSessionId } from '@/lib/storage'
 import Image from 'next/image'
@@ -117,7 +118,10 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-100">
+      {/* Main Header */}
+      <Header />
+
       {/* Sidebar */}
       <Sidebar 
         currentView={getCurrentSidebarView()} 
@@ -125,67 +129,61 @@ export default function Home() {
       />
 
       {/* Main Content */}
-      <div className="ml-64 flex flex-col min-h-screen">
-        {/* Header */}
-        {viewMode === 'new-session' && (
-          <header className="bg-white border-b border-gray-200">
-            <div className="px-6 py-4">
-              <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-normal text-gray-900">New Session</h1>
-                {patientInfo && (
-                  <div className="flex items-center space-x-2 bg-primary-light border border-primary px-4 py-2 rounded">
-                    <FileText className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-medium text-gray-700">
-                      {patientInfo.firstName} {patientInfo.lastName}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </header>
-        )}
-
-        {/* Progress Steps - Only show for new session */}
-        {viewMode === 'new-session' && (
-          <div className="bg-white border-b border-gray-200">
-            <div className="px-6 py-4">
-            <div className="flex items-center justify-center space-x-4">
-              {[
-                { step: 'patient-info', label: 'Patient Info' },
-                { step: 'recording', label: 'Recording' },
-                { step: 'analysis', label: 'AI Analysis' },
-                { step: 'upload', label: 'Upload' },
-              ].map((item, index) => {
-                const stepIndex = ['patient-info', 'recording', 'analysis', 'upload'].indexOf(currentStep)
-                const isActive = currentStep === item.step
-                const isCompleted = index < stepIndex
-                
-                return (
-                  <div key={item.step} className="flex items-center">
-                    <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center font-medium ${
-                        isActive
-                          ? 'bg-primary text-white'
-                          : isCompleted
-                          ? 'bg-green-600 text-white'
-                          : 'bg-gray-200 text-gray-600'
-                      }`}
-                    >
-                      {index + 1}
-                    </div>
-                    <span className="ml-2 text-sm font-medium text-gray-700">{item.label}</span>
-                    {index < 3 && <div className="w-12 h-0.5 bg-gray-300 mx-4" />}
-                  </div>
-                )
-              })}
-            </div>
-            </div>
-          </div>
-        )}
-
-        {/* Main Content */}
+      <div className="ml-64 mt-16 flex flex-col min-h-[calc(100vh-4rem)] bg-gray-100">
+        {/* Main Content Area */}
         <div className="flex-1 overflow-auto">
-          <div className="max-w-7xl mx-auto px-6 py-8">
+          <div className="w-full px-6 py-8">
+            {/* New Session Page Title and Progress */}
+            {viewMode === 'new-session' && (
+              <>
+                {/* Page Title */}
+                <div className="flex items-center justify-between mb-6">
+                  <h1 className="text-3xl font-normal text-gray-900">Ingest Session</h1>
+                  {patientInfo && (
+                    <div className="flex items-center space-x-2 bg-primary-light border border-primary px-4 py-2 rounded">
+                      <FileText className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-medium text-gray-700">
+                        {patientInfo.firstName} {patientInfo.lastName}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                
+                {/* Progress Steps */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6 mb-8">
+                  <div className="flex items-center justify-center space-x-4">
+                    {[
+                      { step: 'patient-info', label: 'Patient Info' },
+                      { step: 'recording', label: 'Recording' },
+                      { step: 'analysis', label: 'AI Analysis' },
+                      { step: 'upload', label: 'Upload' },
+                    ].map((item, index) => {
+                      const stepIndex = ['patient-info', 'recording', 'analysis', 'upload'].indexOf(currentStep)
+                      const isActive = currentStep === item.step
+                      const isCompleted = index < stepIndex
+                      
+                      return (
+                        <div key={item.step} className="flex items-center">
+                          <div
+                            className={`w-10 h-10 rounded-full flex items-center justify-center font-medium ${
+                              isActive
+                                ? 'bg-primary text-white'
+                                : isCompleted
+                                ? 'bg-green-600 text-white'
+                                : 'bg-gray-200 text-gray-600'
+                            }`}
+                          >
+                            {index + 1}
+                          </div>
+                          <span className="ml-2 text-sm font-medium text-gray-700">{item.label}</span>
+                          {index < 3 && <div className="w-12 h-0.5 bg-gray-300 mx-4" />}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
         {/* Dashboard View */}
         {viewMode === 'dashboard' && (
           <Dashboard

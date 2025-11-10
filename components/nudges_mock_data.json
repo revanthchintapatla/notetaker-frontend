@@ -1,0 +1,73 @@
+[
+  {
+  "utterance": "I walked away before it got worse.",
+  "category": "boundary_setting",
+  "risk": "Low",
+  "generative_nudge": "Good choice. Take two deep breaths and text someone you trust.",
+  "follow_up": "Who could you text right now?"
+  },
+  {
+  "utterance": "I saw an old friend who uses.",
+  "category": "people_trigger",
+  "risk": "Medium",
+  "generative_nudge": "Avoid that place or time for a week and keep a simple exit line ready.",
+  "follow_up": "Which place or time will you skip this week?"
+  },
+  {
+  "utterance": "I felt a strong craving after work.",
+  "category": "craving",
+  "risk": "High",
+  "generative_nudge": "Start a 3-minute timer and breathe slowly; sip water or chew gum until the urge eases.",
+  "follow_up": "What time do cravings hit most?"
+  },
+  {
+  "utterance": "I took all my meds this week.",
+  "category": "medication_adherence",
+  "risk": "Low",
+  "generative_nudge": "Nice work. Set a daily reminder to keep the streak going.",
+  "follow_up": "What time should the reminder be?"
+  },
+  {
+  "utterance": "I argued with my partner.",
+  "category": "relationship_conflict",
+  "risk": "Medium",
+  "generative_nudge": "Take a 10-minute break, then use one 'I feel…' sentence when you return.",
+  "follow_up": "What do you want to say when you return?"
+  },
+  {
+  "utterance": "I couldn't sleep last night.",
+  "category": "sleep_disruption",
+  "risk": "Medium",
+  "generative_nudge": "Try no screens 30 minutes before bed and do a short breathing exercise.",
+  "follow_up": "What bedtime will you aim for tonight?"
+  },
+  {
+  "utterance": "I skipped lunch and got irritable.",
+  "category": "nutrition_HALt",
+  "risk": "Medium",
+  "generative_nudge": "Pack a quick snack for tomorrow and set a 12:30 alert.",
+  "follow_up": "What snack is easy for you?"
+  },
+  {
+  "utterance": "I kept thinking about the past.",
+  "category": "rumination",
+  "risk": "Medium",
+  "generative_nudge": "Write one line about the thought, then do one tiny task.",
+  "follow_up": "What tiny task can you do now?"
+  },
+  {
+  "utterance": "I didn’t want to exercise but I went.",
+  "category": "behavioral_activation",
+  "risk": "Low",
+  "generative_nudge": "Great job. Save a 'just show up' plan for low-energy days.",
+  "follow_up": "Which days will you try this plan?"
+  },
+  {
+  "utterance": "I feel anxious for no reason.",
+  "category": "baseline_anxiety",
+  "risk": "Medium",
+  "generative_nudge": "Do the 5-4-3-2-1 grounding exercise for two minutes.",
+  "follow_up": "What helped even a little?"
+  }
+  ]
+  

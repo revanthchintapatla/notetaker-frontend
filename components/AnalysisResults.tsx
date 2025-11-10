@@ -14,9 +14,9 @@ export default function AnalysisResults({ result }: AnalysisResultsProps) {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100"
+        className="bg-white rounded-lg border border-gray-200 p-8"
       >
-        <h2 className="text-3xl font-bold text-gray-900 mb-6">Analysis Results</h2>
+        <h2 className="text-2xl font-medium text-gray-900 mb-6">Analysis Results</h2>
 
         {/* Summary */}
         <div className="mb-8">

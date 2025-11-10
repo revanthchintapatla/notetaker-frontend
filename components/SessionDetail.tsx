@@ -28,50 +28,52 @@ export default function SessionDetail({ session, onBack, onDelete }: SessionDeta
   }
 
   return (
-    <div className="max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
-        <button
-          onClick={onBack}
-          className="text-gray-600 hover:text-gray-900 mb-4 inline-flex items-center"
-        >
-          <ArrowLeft className="w-5 h-5 mr-2" />
-          Back to Sessions
-        </button>
+    <div className="w-full">
+      {/* Back Button */}
+      <button
+        onClick={onBack}
+        className="text-gray-600 hover:text-gray-900 mb-4 inline-flex items-center"
+      >
+        <ArrowLeft className="w-5 h-5 mr-2" />
+        Back to Sessions
+      </button>
+      
+      {/* Page Title */}
+      <h1 className="text-3xl font-normal text-gray-900 mb-6">Session Details</h1>
 
-        <div className="bg-white border border-gray-200 rounded p-6">
-          <div className="flex items-start justify-between">
-            <div className="flex items-start space-x-4">
-              <div className="w-14 h-14 bg-primary rounded-full flex items-center justify-center text-white font-medium text-lg">
-                {session.patientInfo.firstName.charAt(0)}{session.patientInfo.lastName.charAt(0)}
-              </div>
-              <div>
-                <h1 className="text-2xl font-medium text-gray-900">
-                  {session.patientInfo.firstName} {session.patientInfo.lastName}
-                </h1>
-                <p className="text-gray-600 mt-1">Patient ID: {session.patientInfo.patientId}</p>
-                <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
-                  <div className="flex items-center space-x-1">
-                    <Calendar className="w-4 h-4" />
-                    <span>{formatDate(session.createdAt)}</span>
-                  </div>
+      {/* Session Header Card */}
+      <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
+        <div className="flex items-start justify-between">
+          <div className="flex items-start space-x-4">
+            <div className="w-14 h-14 bg-primary rounded-full flex items-center justify-center text-white font-medium text-lg">
+              {session.patientInfo.firstName.charAt(0)}{session.patientInfo.lastName.charAt(0)}
+            </div>
+            <div>
+              <h2 className="text-2xl font-medium text-gray-900">
+                {session.patientInfo.firstName} {session.patientInfo.lastName}
+              </h2>
+              <p className="text-gray-600 mt-1">Patient ID: {session.patientInfo.patientId}</p>
+              <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
+                <div className="flex items-center space-x-1">
+                  <Calendar className="w-4 h-4" />
+                  <span>{formatDate(session.createdAt)}</span>
                 </div>
               </div>
             </div>
-
-            <button
-              onClick={handleDelete}
-              className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 flex items-center space-x-2"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>Delete</span>
-            </button>
           </div>
+
+          <button
+            onClick={handleDelete}
+            className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 flex items-center space-x-2"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>Delete</span>
+          </button>
         </div>
       </div>
 
       {/* Patient Information */}
-      <div className="bg-white border border-gray-200 rounded p-6 mb-4">
+      <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
         <h2 className="text-lg font-medium text-gray-900 mb-4 flex items-center space-x-2">
           <User className="w-5 h-5" />
           <span>Patient Information</span>
@@ -97,7 +99,7 @@ export default function SessionDetail({ session, onBack, onDelete }: SessionDeta
       </div>
 
       {/* Transcript */}
-      <div className="bg-white border border-gray-200 rounded p-6 mb-4">
+      <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
         <h2 className="text-lg font-medium text-gray-900 mb-4 flex items-center space-x-2">
           <FileText className="w-5 h-5" />
           <span>Session Transcript</span>
@@ -114,7 +116,7 @@ export default function SessionDetail({ session, onBack, onDelete }: SessionDeta
 
       {/* Analysis Results */}
       {session.analysis && (
-        <div className="bg-white border border-gray-200 rounded p-6">
+        <div className="bg-white border border-gray-200 rounded-lg p-6">
           <h2 className="text-lg font-medium text-gray-900 mb-6">AI Analysis</h2>
 
           {/* Summary */}

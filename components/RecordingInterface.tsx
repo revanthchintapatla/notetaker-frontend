@@ -1,12 +1,22 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Mic, Play, Pause, Check, Clock } from 'lucide-react'
+import { Mic, Play, Pause, Square, Brain, Clock } from 'lucide-react'
 import { PatientInfo } from '@/app/page'
+import PatientInfoCard from '@/components/PatientInfoCard'
 
 interface RecordingInterfaceProps {
   patientInfo: PatientInfo
   onComplete: (transcript: string) => void
+}
+
+interface TranscriptEntry {
+  speaker: string
+  text: string
+  sentiment: string
+  sentimentScore?: number
+  timestamp: string
+  isFinal: boolean
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
@@ -14,15 +24,19 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002'
 export default function RecordingInterface({ patientInfo, onComplete }: RecordingInterfaceProps) {
   const [isRecording, setIsRecording] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
-  const [transcript, setTranscript] = useState('')
+  const [transcriptEntries, setTranscriptEntries] = useState<TranscriptEntry[]>([])
+  const [currentPartialText, setCurrentPartialText] = useState('')
   const [duration, setDuration] = useState(0)
   const [isConnecting, setIsConnecting] = useState(false)
+  const [autoScroll, setAutoScroll] = useState(true)
+  const [isStopped, setIsStopped] = useState(false)
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const websocketRef = useRef<WebSocket | null>(null)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   const transcriptEndRef = useRef<HTMLDivElement>(null)
   const isPausedRef = useRef<boolean>(false)
+  const audioVisualizerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     return () => {
@@ -37,14 +51,49 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
 
   // Auto-scroll transcript to bottom
   useEffect(() => {
-    if (transcriptEndRef.current) {
+    if (autoScroll && transcriptEndRef.current) {
       transcriptEndRef.current.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [transcript])
+  }, [transcriptEntries, currentPartialText, autoScroll])
+
+  // Generate timestamp
+  const getCurrentTime = () => {
+    const now = new Date()
+    const hours = now.getHours().toString().padStart(2, '0')
+    const minutes = now.getMinutes().toString().padStart(2, '0')
+    return `${hours}:${minutes}`
+  }
+
+  // Parse sentiment from text (placeholder - would come from backend)
+  const parseSentiment = (text: string): { sentiment: string; score?: number } => {
+    // This is a placeholder - in real implementation, sentiment would come from backend
+    const lowerText = text.toLowerCase()
+    if (lowerText.includes('anxious') || lowerText.includes('worried') || lowerText.includes('didn\'t sleep')) {
+      return { sentiment: 'Negative', score: 60 }
+    }
+    if (lowerText.includes('better') || lowerText.includes('thanks') || lowerText.includes('good')) {
+      return { sentiment: 'Positive', score: 35 }
+    }
+    return { sentiment: 'Neutral' }
+  }
 
   const startRecording = async () => {
+    // Don't start if already recording (use pause/resume instead)
+    if (isRecording) {
+      return
+    }
+    
     try {
       setIsConnecting(true)
+      setIsStopped(false)
+      setIsPaused(false)
+      isPausedRef.current = false
+      
+      // Reset for fresh start
+      setDuration(0)
+      setTranscriptEntries([])
+      setCurrentPartialText('')
+      
       const stream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           channelCount: 1,
@@ -94,12 +143,23 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
       ws.onmessage = (event) => {
         const data = JSON.parse(event.data)
         if (data.transcript) {
-          const speakerLabel = data.speaker ? `[${data.speaker}] ` : ''
-          const text = data.isFinal ? speakerLabel + data.transcript : data.transcript
-          setTranscript((prev) => {
-            // If final, add with speaker label. Otherwise just append
-            return data.isFinal ? prev + '\n' + text : prev + ' ' + text
-          })
+          if (data.isFinal) {
+            // Add final transcript entry
+            const sentiment = parseSentiment(data.transcript)
+            const entry: TranscriptEntry = {
+              speaker: data.speaker || 'Unknown',
+              text: data.transcript,
+              sentiment: sentiment.sentiment,
+              sentimentScore: sentiment.score,
+              timestamp: getCurrentTime(),
+              isFinal: true
+            }
+            setTranscriptEntries((prev) => [...prev, entry])
+            setCurrentPartialText('')
+          } else {
+            // Update partial text
+            setCurrentPartialText(data.transcript)
+          }
         }
       }
 
@@ -121,11 +181,13 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
   }
 
   const pauseRecording = () => {
-    if (isRecording) {
+    if (isRecording && !isStopped) {
       if (isPaused) {
         // Resume
         isPausedRef.current = false
-        if (intervalRef.current) {
+        setIsPaused(false)
+        // Resume timer
+        if (!intervalRef.current) {
           intervalRef.current = setInterval(() => {
             setDuration((prev) => prev + 1)
           }, 1000)
@@ -133,15 +195,17 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
       } else {
         // Pause
         isPausedRef.current = true
+        setIsPaused(true)
+        // Pause timer
         if (intervalRef.current) {
           clearInterval(intervalRef.current)
+          intervalRef.current = null
         }
       }
-      setIsPaused(!isPaused)
     }
   }
 
-  const completeRecording = () => {
+  const stopRecording = () => {
     if (mediaRecorderRef.current) {
       const ctx = mediaRecorderRef.current as any
       if (ctx.stream) {
@@ -165,9 +229,31 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
     
     setIsRecording(false)
     setIsPaused(false)
+    setIsStopped(true)
+  }
+
+  const handleAnalyze = () => {
+    // Combine all transcript entries into a single text
+    const fullTranscript = transcriptEntries
+      .map(entry => `[${entry.speaker}] ${entry.text}`)
+      .join('\n')
+      .trim()
     
-    // Pass transcript to parent
-    onComplete(transcript.trim())
+    // If there's a partial text, add it
+    const finalTranscript = currentPartialText 
+      ? `${fullTranscript}\n${currentPartialText}`.trim()
+      : fullTranscript
+    
+    // Pass transcript to parent to navigate to analysis step
+    onComplete(finalTranscript)
+  }
+
+  // Get full transcript text for display/counting
+  const getFullTranscriptText = () => {
+    const entriesText = transcriptEntries
+      .map(entry => entry.text)
+      .join(' ')
+    return currentPartialText ? `${entriesText} ${currentPartialText}` : entriesText
   }
 
   const formatDuration = (seconds: number) => {
@@ -176,140 +262,207 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
   }
 
+  // Get sentiment color class
+  const getSentimentColor = (sentiment: string) => {
+    if (sentiment === 'Positive') return 'bg-green-100 text-green-800'
+    if (sentiment === 'Negative') return 'bg-red-100 text-red-800'
+    return 'bg-gray-100 text-gray-800'
+  }
+
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        {/* LEFT COLUMN - Recording Controls */}
-        <div className="space-y-6">
-          {/* Recording Card */}
-          <div className="bg-white rounded border border-gray-200 p-6 h-[500px] flex flex-col">
-            <div className="text-center mb-6">
-              <h2 className="text-xl font-medium text-gray-900 mb-1">Recording Session</h2>
-              <p className="text-gray-600 text-sm">
-                Patient: {patientInfo.firstName} {patientInfo.lastName}
-              </p>
-            </div>
-
-            <div className="flex flex-col items-center space-y-4 flex-1 justify-center">
-              {/* Recording Icon */}
-              <div
-                className={`w-24 h-24 rounded-full flex items-center justify-center ${
-                  isRecording && !isPaused
-                    ? 'bg-red-600 animate-pulse'
-                    : isRecording && isPaused
-                    ? 'bg-yellow-500'
-                    : 'bg-primary'
-                }`}
-              >
-                <Mic className="w-12 h-12 text-white" />
+    <div className="w-full">
+      {/* Two Column Layout: 70% Transcript, 30% Patient Info Card */}
+      <div className="flex gap-4 min-h-[600px]">
+        {/* Live Transcript Card - 70% */}
+        <div className="w-[70%] bg-white rounded-lg border border-gray-200 p-6 flex flex-col">
+          {/* Header Section */}
+          <div className="mb-6">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-2">
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900 mb-1">Live Transcript</h2>
+                <p className="text-sm text-gray-600">Speaker labels will appear automatically</p>
               </div>
-
-              {/* Duration */}
-              <div className="flex items-center space-x-2 text-gray-700">
-                <Clock className="w-5 h-5" />
-                <span className="text-3xl font-mono font-bold">{formatDuration(duration)}</span>
-              </div>
-
-              {/* Status */}
-              <div className="text-center">
-                {isConnecting && (
-                  <p className="text-blue-600 font-medium">Connecting to server...</p>
-                )}
+              
+              <div className="flex flex-wrap items-center gap-3 lg:gap-4">
+                {/* Live Indicator */}
                 {isRecording && !isPaused && (
-                  <p className="text-red-600 font-medium">● Recording in progress</p>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm font-medium text-green-600">Live</span>
+                  </div>
                 )}
-                {isRecording && isPaused && (
-                  <p className="text-yellow-600 font-medium">⏸ Recording paused</p>
+                
+                {/* Audio Visualizer */}
+                {isRecording && !isPaused && (
+                  <div ref={audioVisualizerRef} className="flex items-end space-x-1 h-6">
+                    {[...Array(5)].map((_, i) => (
+                      <div
+                        key={i}
+                        className="w-1 bg-primary rounded-full animate-pulse"
+                        style={{
+                          height: `${20 + Math.random() * 60}%`,
+                          animationDelay: `${i * 0.1}s`,
+                        }}
+                      />
+                    ))}
+                  </div>
                 )}
-                {!isRecording && (
-                  <p className="text-gray-600 font-medium">Ready to start</p>
-                )}
-              </div>
-
-              {/* Control Buttons */}
-              <div className="flex flex-col space-y-3 w-full max-w-xs">
-                {!isRecording ? (
+                
+                {/* Timer */}
+                <div className="flex items-center space-x-2">
+                  <Clock className="w-4 h-4 text-gray-600" />
+                  <span className="text-lg font-mono font-semibold text-gray-900">
+                    {formatDuration(duration)}
+                  </span>
+                </div>
+                
+                {/* Control Buttons */}
+                <div className="flex items-center space-x-2 flex-wrap">
                   <button
                     onClick={startRecording}
-                    disabled={isConnecting}
-                    className="w-full bg-primary text-white px-6 py-3 rounded font-medium hover:bg-primary-dark flex items-center justify-center space-x-2 disabled:opacity-50"
+                    disabled={isConnecting || isRecording}
+                    className={`px-4 py-2 rounded font-medium text-sm flex items-center space-x-2 transition ${
+                      isRecording || isConnecting
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    } disabled:opacity-50`}
                   >
-                    <Play className="w-5 h-5" />
-                    <span>{isConnecting ? 'Connecting...' : 'Start Recording'}</span>
+                    <Play className="w-4 h-4" />
+                    <span>{isConnecting ? 'Connecting...' : 'Start'}</span>
                   </button>
-                ) : (
-                  <>
+                  
+                  <button
+                    onClick={pauseRecording}
+                    disabled={!isRecording || isStopped}
+                    className={`px-4 py-2 rounded font-medium text-sm flex items-center space-x-2 transition ${
+                      !isRecording || isStopped
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    } disabled:opacity-50`}
+                  >
+                    {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                    <span>{isPaused ? 'Resume' : 'Pause'}</span>
+                  </button>
+                  
+                  <button
+                    onClick={stopRecording}
+                    disabled={!isRecording || isStopped}
+                    className={`px-4 py-2 rounded font-medium text-sm flex items-center space-x-2 transition ${
+                      !isRecording || isStopped
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-red-600 text-white hover:bg-red-700'
+                    } disabled:opacity-50`}
+                  >
+                    <Square className="w-4 h-4" />
+                    <span>Stop</span>
+                  </button>
+                  
+                  {/* Analyze Button - only visible after stop */}
+                  {isStopped && transcriptEntries.length > 0 && (
                     <button
-                      onClick={pauseRecording}
-                      className="w-full bg-yellow-500 text-white px-6 py-3 rounded font-medium hover:bg-yellow-600 flex items-center justify-center space-x-2"
+                      onClick={handleAnalyze}
+                      className="px-4 py-2 rounded font-medium text-sm flex items-center space-x-2 bg-purple-600 text-white hover:bg-purple-700 transition"
                     >
-                      {isPaused ? (
-                        <>
-                          <Play className="w-5 h-5" />
-                          <span>Resume</span>
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="w-5 h-5" />
-                          <span>Pause</span>
-                        </>
-                      )}
+                      <Brain className="w-4 h-4" />
+                      <span>Analyze</span>
                     </button>
-
-                    <button
-                      onClick={completeRecording}
-                      disabled={!transcript.trim()}
-                      className="w-full bg-green-600 text-white px-6 py-3 rounded font-medium hover:bg-green-700 flex items-center justify-center space-x-2 disabled:opacity-50"
-                    >
-                      <Check className="w-5 h-5" />
-                      <span>Complete & Continue</span>
-                    </button>
-                  </>
-                )}
+                  )}
+                </div>
+                
+                {/* Auto-scroll Checkbox */}
+                <label className="flex items-center space-x-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoScroll}
+                    onChange={(e) => setAutoScroll(e.target.checked)}
+                    className="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary"
+                  />
+                  <span className="text-sm text-gray-600">Auto-scroll</span>
+                </label>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* RIGHT COLUMN - Live Transcript */}
-        <div className="space-y-6">
-          {/* Live Transcript */}
-          <div className="bg-white rounded border border-gray-200 p-6 h-[500px] flex flex-col">
-                <h3 className="text-xl font-medium text-gray-900 mb-4 flex items-center space-x-2">
-                  <Mic className="w-5 h-5 text-primary" />
-              <span>Live Transcript</span>
-            </h3>
-            
-            <div className="bg-gray-50 rounded border border-gray-200 p-4 flex-1 overflow-y-auto">
-              {transcript ? (
-                <>
-                  <p className="text-gray-800 whitespace-pre-wrap leading-relaxed font-mono text-sm">
-                    {transcript}
-                  </p>
-                  <div ref={transcriptEndRef} />
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full text-gray-400">
-                  <Mic className="w-12 h-12 mb-3" />
-                  <p className="text-center">
-                    {isRecording 
-                      ? 'Listening... Start speaking to see transcript here'
-                      : 'Start recording to see live transcript'}
-                  </p>
-                  <p className="text-center text-sm mt-2">
-                    Speaker labels will appear automatically
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {transcript && (
-              <div className="mt-3 text-sm text-gray-600">
-                Words: {transcript.trim().split(/\s+/).length} | Characters: {transcript.length}
+          {/* Transcript Section */}
+          <div className="flex-1 bg-gray-50 rounded-lg border border-gray-200 p-4 overflow-y-auto">
+            {transcriptEntries.length > 0 || currentPartialText ? (
+              <div className="space-y-3">
+                {transcriptEntries.map((entry, index) => (
+                  <div
+                    key={index}
+                    className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm"
+                  >
+                    <div className="flex items-start space-x-3">
+                      {/* Speaker Label */}
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 whitespace-nowrap">
+                        {entry.speaker}
+                      </span>
+                      
+                      {/* Text Content */}
+                      <div className="flex-1">
+                        <p className="text-gray-800 text-sm leading-relaxed">{entry.text}</p>
+                        
+                        {/* Sentiment and Timestamp */}
+                        <div className="flex items-center space-x-2 mt-2">
+                          <span
+                            className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${getSentimentColor(
+                              entry.sentiment
+                            )}`}
+                          >
+                            {entry.sentiment}
+                            {entry.sentimentScore && ` ${entry.sentimentScore}%`}
+                          </span>
+                          <span className="text-xs text-gray-500">{entry.timestamp}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Current Partial Text */}
+                {currentPartialText && isRecording && (
+                  <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm opacity-70">
+                    <div className="flex items-start space-x-3">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 whitespace-nowrap">
+                        Speaking...
+                      </span>
+                      <p className="text-gray-600 text-sm leading-relaxed italic">{currentPartialText}</p>
+                    </div>
+                  </div>
+                )}
+                
+                <div ref={transcriptEndRef} />
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-gray-400 min-h-[400px]">
+                <Mic className="w-12 h-12 mb-3" />
+                <p className="text-center">
+                  {isRecording
+                    ? 'Listening... Start speaking to see transcript here'
+                    : 'Start recording to see live transcript'}
+                </p>
+                <p className="text-center text-sm mt-2">Speaker labels will appear automatically</p>
               </div>
             )}
           </div>
+
+          {/* Status/Stats Footer */}
+          {transcriptEntries.length > 0 && (
+            <div className="mt-4 text-sm text-gray-600 flex items-center justify-between">
+              <div>
+                Words: {getFullTranscriptText().trim().split(/\s+/).filter(w => w).length} | 
+                Characters: {getFullTranscriptText().length}
+              </div>
+              {isConnecting && (
+                <div className="text-blue-600 font-medium">Connecting to server...</div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Patient Info Card - 30% */}
+        <div className="w-[30%]">
+          <PatientInfoCard patientInfo={patientInfo} />
         </div>
       </div>
     </div>

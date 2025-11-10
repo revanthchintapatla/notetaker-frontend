@@ -67,16 +67,14 @@ export default function Dashboard({ onNewSession, onViewSession }: DashboardProp
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="mb-8">
-            <div className="mb-6">
-              <h1 className="text-3xl font-normal text-gray-900 mb-1">Dashboard</h1>
-            </div>
-
-        {/* Stats */}
+    <div className="w-full">
+      {/* Page Title */}
+      <h1 className="text-3xl font-normal text-gray-900 mb-6">Dashboard</h1>
+      
+      {/* Stats */}
+      <div className="mb-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white border border-gray-200 rounded p-5">
+          <div className="bg-white border border-gray-200 rounded-lg p-5">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Total Patients</p>
@@ -88,7 +86,7 @@ export default function Dashboard({ onNewSession, onViewSession }: DashboardProp
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded p-5">
+          <div className="bg-white border border-gray-200 rounded-lg p-5">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Total Sessions</p>
@@ -100,7 +98,7 @@ export default function Dashboard({ onNewSession, onViewSession }: DashboardProp
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded p-5">
+          <div className="bg-white border border-gray-200 rounded-lg p-5">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Compliance Issues</p>
@@ -112,7 +110,7 @@ export default function Dashboard({ onNewSession, onViewSession }: DashboardProp
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded p-5">
+          <div className="bg-white border border-gray-200 rounded-lg p-5">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Total Highlights</p>
@@ -123,11 +121,11 @@ export default function Dashboard({ onNewSession, onViewSession }: DashboardProp
               </div>
             </div>
           </div>
-          </div>
         </div>
+      </div>
 
-        {/* Sessions Section */}
-        <div className="mb-4">
+      {/* Sessions Section */}
+      <div className="mb-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-medium text-gray-900">Sessions</h2>
             <button
@@ -156,7 +154,7 @@ export default function Dashboard({ onNewSession, onViewSession }: DashboardProp
 
       {/* Sessions List */}
           {filteredSessions.length === 0 ? (
-            <div className="bg-white border border-gray-200 rounded p-12 text-center">
+            <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
               <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">
                 {searchQuery ? 'No sessions found' : 'No sessions yet'}
@@ -173,7 +171,7 @@ export default function Dashboard({ onNewSession, onViewSession }: DashboardProp
             <div
               key={session.id}
               onClick={() => onViewSession(session)}
-                  className="bg-white border border-gray-200 rounded p-3 cursor-pointer hover:border-primary"
+                  className="bg-white border border-gray-200 rounded-lg p-3 cursor-pointer hover:border-primary transition"
             >
               <div className="flex items-center space-x-3">
                 {/* Avatar */}
