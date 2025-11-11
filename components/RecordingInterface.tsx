@@ -369,7 +369,7 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
                   )}
                 </div>
                 
-                {/* Auto-scroll Checkbox */}
+                {/* Auto-scroll Checkbox
                 <label className="flex items-center space-x-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -378,7 +378,7 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
                     className="w-4 h-4 text-primary border-gray-300 rounded focus:ring-primary"
                   />
                   <span className="text-sm text-gray-600">Auto-scroll</span>
-                </label>
+                </label> */}
               </div>
             </div>
           </div>
@@ -462,7 +462,11 @@ export default function RecordingInterface({ patientInfo, onComplete }: Recordin
 
         {/* Patient Info Card - 30% */}
         <div className="w-[30%]">
-          <PatientInfoCard patientInfo={patientInfo} />
+          <PatientInfoCard 
+            patientInfo={patientInfo}
+            transcriptEntries={transcriptEntries}
+            currentPartialText={currentPartialText}
+          />
         </div>
       </div>
     </div>

@@ -1,19 +1,44 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { User, Bot, Clock, Shield, Lightbulb, Zap, FileText } from 'lucide-react'
 import { PatientInfo } from '@/app/page'
+import nudgesData from './nudges_mock_data.json'
 
 interface PatientInfoCardProps {
   patientInfo: PatientInfo
+  transcriptEntries?: TranscriptEntry[]
+  currentPartialText?: string
+}
+
+interface TranscriptEntry {
+  speaker: string
+  text: string
+  sentiment: string
+  sentimentScore?: number
+  timestamp: string
+  isFinal: boolean
+}
+
+interface NudgeData {
+  utterance: string
+  category: string
+  risk: 'Low' | 'Medium' | 'High'
+  generative_nudge: string
+  follow_up: string
 }
 
 interface GenerativeNudge {
   id: string
-  type: 'warning' | 'suggestion' | 'action'
+  utterance: string
   text: string
+  risk: 'Low' | 'Medium' | 'High'
+  category: string
+  followUp: string
   icon: React.ReactNode
   bgColor: string
+  borderColor: string
+  iconColor: string
 }
 
 interface HistoryEntry {
@@ -24,41 +49,108 @@ interface HistoryEntry {
   description: string
 }
 
-export default function PatientInfoCard({ patientInfo }: PatientInfoCardProps) {
+export default function PatientInfoCard({ 
+  patientInfo, 
+  transcriptEntries = [], 
+  currentPartialText = '' 
+}: PatientInfoCardProps) {
   const [activeTab, setActiveTab] = useState<'ai-agent' | 'user-info' | 'history'>('ai-agent')
   const [notes, setNotes] = useState('')
 
-  // Mock data for Generative Nudges
-  const generativeNudges: GenerativeNudge[] = [
-    {
-      id: '1',
-      type: 'warning',
-      text: 'Customer is a churn risk. Generate a retention offer or final value statement. Suggestion: "Before you go, can I confirm that you are aware of the upcoming appeals review? We truly don\'t want to lose you as a customer."',
-      icon: <Shield className="w-5 h-5" />,
-      bgColor: 'bg-yellow-50'
-    },
-    {
-      id: '2',
-      type: 'warning',
-      text: 'Verification failed. Follow recovery protocol.',
-      icon: <Shield className="w-5 h-5" />,
-      bgColor: 'bg-yellow-50'
-    },
-    {
-      id: '3',
-      type: 'suggestion',
-      text: 'Acknowledge customer frustration. Apologize for the inconvenience.',
-      icon: <Lightbulb className="w-5 h-5" />,
-      bgColor: 'bg-blue-50'
-    },
-    {
-      id: '4',
-      type: 'action',
-      text: 'Next Best Action: Offer a discount to retain the customer.',
-      icon: <Zap className="w-5 h-5" />,
-      bgColor: 'bg-purple-50'
+  // Match utterances from transcript against nudges data
+  const matchedNudges = useMemo(() => {
+    const nudges: GenerativeNudge[] = []
+    const processedUtterances = new Set<string>()
+
+    // Combine all transcript entries and current partial text
+    const allTexts = [
+      ...transcriptEntries.map(entry => entry.text),
+      ...(currentPartialText ? [currentPartialText] : [])
+    ]
+
+    // Check each utterance in the nudges data
+    nudgesData.forEach((nudge, index) => {
+      const nudgeData = nudge as NudgeData
+      const risk = nudgeData.risk as 'Low' | 'Medium' | 'High'
+      
+      // Check if any transcript text matches this utterance
+      const matched = allTexts.some(text => {
+        const normalizedText = text.toLowerCase().trim()
+        const normalizedUtterance = nudgeData.utterance.toLowerCase().trim()
+        
+        // Exact match or contains match
+        return normalizedText === normalizedUtterance || 
+               normalizedText.includes(normalizedUtterance) ||
+               normalizedUtterance.includes(normalizedText)
+      })
+
+      if (matched && !processedUtterances.has(nudgeData.utterance)) {
+        processedUtterances.add(nudgeData.utterance)
+        
+        // Get risk-based colors
+        const riskColors = getRiskColors(risk)
+        
+        nudges.push({
+          id: `nudge-${index}`,
+          utterance: nudgeData.utterance,
+          text: nudgeData.generative_nudge,
+          risk: risk,
+          category: nudgeData.category,
+          followUp: nudgeData.follow_up,
+          icon: getRiskIcon(risk),
+          bgColor: riskColors.bgColor,
+          borderColor: riskColors.borderColor,
+          iconColor: riskColors.iconColor
+        })
+      }
+    })
+
+    return nudges
+  }, [transcriptEntries, currentPartialText])
+
+  // Get risk-based colors
+  function getRiskColors(risk: 'Low' | 'Medium' | 'High') {
+    switch (risk) {
+      case 'Low':
+        return {
+          bgColor: 'bg-green-50',
+          borderColor: 'border-green-200',
+          iconColor: 'text-green-700'
+        }
+      case 'Medium':
+        return {
+          bgColor: 'bg-yellow-50',
+          borderColor: 'border-yellow-200',
+          iconColor: 'text-yellow-700'
+        }
+      case 'High':
+        return {
+          bgColor: 'bg-red-50',
+          borderColor: 'border-red-200',
+          iconColor: 'text-red-700'
+        }
+      default:
+        return {
+          bgColor: 'bg-gray-50',
+          borderColor: 'border-gray-200',
+          iconColor: 'text-gray-700'
+        }
     }
-  ]
+  }
+
+  // Get risk-based icon
+  function getRiskIcon(risk: 'Low' | 'Medium' | 'High') {
+    switch (risk) {
+      case 'Low':
+        return <Lightbulb className="w-5 h-5" />
+      case 'Medium':
+        return <Shield className="w-5 h-5" />
+      case 'High':
+        return <Zap className="w-5 h-5" />
+      default:
+        return <FileText className="w-5 h-5" />
+    }
+  }
 
   // Mock data for History
   const historyEntries: HistoryEntry[] = [
@@ -85,11 +177,6 @@ export default function PatientInfoCard({ patientInfo }: PatientInfoCardProps) {
     }
   ]
 
-  const getIconColor = (type: string) => {
-    if (type === 'warning') return 'text-amber-800'
-    if (type === 'suggestion') return 'text-blue-700'
-    return 'text-purple-700'
-  }
 
   return (
     <div className="h-full bg-white rounded-lg border border-gray-200 flex flex-col">
@@ -136,21 +223,44 @@ export default function PatientInfoCard({ patientInfo }: PatientInfoCardProps) {
         {activeTab === 'ai-agent' && (
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Generative Nudges</h3>
-            {generativeNudges.map((nudge) => (
-              <div
-                key={nudge.id}
-                className={`${nudge.bgColor} rounded-lg p-4 border border-gray-200`}
-              >
-                <div className="flex items-start space-x-3">
-                  <div className={`flex-shrink-0 ${getIconColor(nudge.type)}`}>
-                    {nudge.icon}
+            {matchedNudges.length > 0 ? (
+              matchedNudges.map((nudge) => (
+                <div
+                  key={nudge.id}
+                  className={`${nudge.bgColor} rounded-lg p-4 border-2 ${nudge.borderColor} shadow-sm`}
+                >
+                  <div className="flex items-start space-x-3">
+                    <div className={`flex-shrink-0 ${nudge.iconColor}`}>
+                      {nudge.icon}
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
+                          nudge.risk === 'Low' ? 'bg-green-100 text-green-800' :
+                          nudge.risk === 'Medium' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {nudge.risk} Risk
+                        </span>
+                        <span className="text-xs text-gray-500">{nudge.category.replace(/_/g, ' ')}</span>
+                      </div>
+                      <p className="text-sm font-medium text-gray-900 leading-relaxed mb-2">
+                        {nudge.text}
+                      </p>
+                      <p className="text-xs text-gray-600 italic">
+                        {nudge.followUp}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-sm text-gray-800 leading-relaxed flex-1">
-                    {nudge.text}
-                  </p>
                 </div>
+              ))
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <Bot className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                <p className="text-sm">No nudges matched yet.</p>
+                <p className="text-xs mt-1">Start speaking to see generative nudges based on your utterances.</p>
               </div>
-            ))}
+            )}
           </div>
         )}
 
